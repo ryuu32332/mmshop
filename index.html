@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop MM — Demo Online Store</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f9fafb;
+      --panel:#ffffff;
+      --panel-2:#f3f4f6;
+      --text:#111827;
+      --muted:#6b7280;
+      --brand:#2563eb;
+      --brand-2:#1d4ed8;
+      --shadow:0 4px 20px rgba(0,0,0,.06);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,sans-serif}
+    a{color:inherit}
+    .container{max-width:1200px;margin:0 auto;padding:24px}
+    header{position:sticky;top:0;z-index:10;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+    .nav{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 24px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px;color:var(--brand)}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap}
+    .input,select{background:var(--panel-2);border:none;color:var(--text);padding:10px 12px;border-radius:var(--radius)}
+    .btn{cursor:pointer;border:none;border-radius:var(--radius);padding:10px 16px;background:var(--brand);color:#fff;font-weight:600;transition:.2s}
+    .btn:hover{background:var(--brand-2)}
+    .btn.ghost{background:transparent;border:1px solid var(--muted);color:var(--text)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+    .card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;transition:transform .2s}
+    .card:hover{transform:translateY(-4px)}
+    .card img{width:100%;height:200px;object-fit:cover}
+    .card .body{padding:16px;display:flex;flex-direction:column;gap:8px}
+    .price{font-weight:700;font-size:18px;color:var(--brand)}
+    .actions{margin-top:auto;display:flex;gap:8px}
+
+    .cart{position:fixed;right:0;top:0;height:100%;width:360px;background:#fff;box-shadow:-6px 0 20px rgba(0,0,0,.15);transform:translateX(100%);transition:.25s;display:flex;flex-direction:column}
+    .cart.open{transform:translateX(0)}
+    .cart header{padding:16px;border-bottom:1px solid #e5e7eb;font-weight:700}
+    .cart .items{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .item{display:flex;gap:12px;align-items:center;background:#f9fafb;padding:10px;border-radius:10px}
+    .item img{width:60px;height:60px;object-fit:cover;border-radius:8px}
+
+    .totals{padding:16px;border-top:1px solid #e5e7eb}
+    .row{display:flex;justify-content:space-between;margin:4px 0}
+    .row.total{font-weight:700;font-size:18px}
+
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+    .modal.open{display:flex}
+    .sheet{background:#fff;border-radius:var(--radius);max-width:600px;width:100%;overflow:hidden;box-shadow:var(--shadow)}
+    .sheet header{padding:16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}
+    .sheet .content{padding:16px}
+    .form{display:grid;gap:12px}
+    label{font-size:12px;color:var(--muted)}
+    input,textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid #d1d5db;background:#f9fafb}
+    .qr{margin-top:12px;text-align:center}
+    .qr img{max-width:200px;border:1px solid #e5e7eb;border-radius:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav container">
+      <div class="brand">🛍️ Shop MM</div>
+      <div class="toolbar">
+        <input id="search" class="input" placeholder="Search…" />
+        <select id="category">
+          <option value="all">All</option>
+          <option value="Phones">Phones</option>
+          <option value="Accessories">Accessories</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Fashion">Fashion</option>
+        </select>
+        <button id="cartBtn" class="btn">Cart · <span id="cartCount">0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="products" class="grid"></section>
+  </main>
+
+  <aside id="cart" class="cart">
+    <header>🧺 Your Cart <button id="closeCart" class="btn ghost" style="float:right">✖</button></header>
+    <div class="items" id="cartItems"></div>
+    <div class="totals">
+      <div class="row"><span>Subtotal</span><span id="subtotal">Ks 0</span></div>
+      <div class="row"><span>Shipping</span><span id="shipping">Ks 0</span></div>
+      <div class="row"><span>Tax</span><span id="tax">Ks 0</span></div>
+      <div class="row total"><span>Total</span><span id="grand">Ks 0</span></div>
+      <button id="checkoutBtn" class="btn" style="width:100%;margin-top:10px">Checkout</button>
+    </div>
+  </aside>
+
+  <div id="checkoutModal" class="modal">
+    <div class="sheet">
+      <header>
+        <h3>Checkout</h3>
+        <button id="closeCheckout" class="btn ghost">✖</button>
+      </header>
+      <div class="content">
+        <form id="checkoutForm" class="form">
+          <div>
+            <label>Full Name</label>
+            <input required />
+          </div>
+          <div>
+            <label>Phone</label>
+            <input required />
+          </div>
+          <div>
+            <label>Address</label>
+            <textarea required></textarea>
+          </div>
+          <div>
+            <label>Payment Method</label>
+            <select id="payment" required>
+              <option value="cod">Cash on Delivery</option>
+              <option value="kpay">KBZPay</option>
+              <option value="wave">WavePay</option>
+            </select>
+          </div>
+          <div id="qrBox" class="qr" style="display:none">
+            <p>Scan to Pay</p>
+            <img id="qrImg" src="" alt="QR Code" />
+          </div>
+          <button class="btn" type="submit">Place Order</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRODUCTS=[
+      {id:1,name:'Galaxy A15',cat:'Phones',price:369000,img:'https://picsum.photos/seed/phone1/400/300'},
+      {id:2,name:'Wireless Earbuds',cat:'Accessories',price:45000,img:'https://picsum.photos/seed/ear/400/300'},
+      {id:3,name:'Smart Watch S2',cat:'Electronics',price:129000,img:'https://picsum.photos/seed/watch/400/300'},
+      {id:4,name:'Men T‑Shirt',cat:'Fashion',price:12000,img:'https://picsum.photos/seed/shirt/400/300'}
+    ]
+
+    const fmt=n=>'Ks '+n.toLocaleString('en-US')
+    let cart=[]
+    const listEl=document.getElementById('products')
+    const searchEl=document.getElementById('search')
+    const catEl=document.getElementById('category')
+    const cartBtn=document.getElementById('cartBtn')
+    const cartDrawer=document.getElementById('cart')
+    const closeCart=document.getElementById('closeCart')
+    const cartItemsEl=document.getElementById('cartItems')
+    const subtotalEl=document.getElementById('subtotal')
+    const shippingEl=document.getElementById('shipping')
+    const taxEl=document.getElementById('tax')
+    const grandEl=document.getElementById('grand')
+    const cartCountEl=document.getElementById('cartCount')
+
+    function renderProducts(){
+      const q=searchEl.value.toLowerCase();const c=catEl.value
+      const items=PRODUCTS.filter(p=>(c==='all'||p.cat===c)&&(q===''||p.name.toLowerCase().includes(q)))
+      listEl.innerHTML=items.map(p=>`
+        <div class="card">
+          <img src="${p.img}">
+          <div class="body">
+            <strong>${p.name}</strong>
+            <div class="price">${fmt(p.price)}</div>
+            <div class="actions">
+              <button class="btn" onclick="addToCart(${p.id})">Add</button>
+            </div>
+          </div>
+        </div>`).join('')
+    }
+
+    function addToCart(id){
+      const p=PRODUCTS.find(x=>x.id===id)
+      const ex=cart.find(i=>i.id===id)
+      if(ex)ex.qty++;else cart.push({...p,qty:1})
+      renderCart()
+      cartDrawer.classList.add('open')
+    }
+
+    function renderCart(){
+      cartCountEl.textContent=cart.reduce((s,i)=>s+i.qty,0)
+      if(cart.length===0){cartItemsEl.innerHTML='<em>Cart is empty</em>'}else{
+        cartItemsEl.innerHTML=cart.map(i=>`
+          <div class="item">
+            <img src="${i.img}">
+            <div style="flex:1">
+              <div>${i.name}</div>
+              <small>${fmt(i.price)} × ${i.qty}</small>
+            </div>
+            <strong>${fmt(i.price*i.qty)}</strong>
+          </div>`).join('')
+      }
+      const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0)
+      const shipping=subtotal>0?3000:0
+      const tax=Math.round(subtotal*0.05)
+      const grand=subtotal+shipping+tax
+      subtotalEl.textContent=fmt(subtotal)
+      shippingEl.textContent=fmt(shipping)
+      taxEl.textContent=fmt(tax)
+      grandEl.textContent=fmt(grand)
+    }
+
+    searchEl.addEventListener('input',renderProducts)
+    catEl.addEventListener('change',renderProducts)
+    cartBtn.addEventListener('click',()=>cartDrawer.classList.add('open'))
+    closeCart.addEventListener('click',()=>cartDrawer.classList.remove('open'))
+
+    document.getElementById('checkoutBtn').addEventListener('click',()=>{
+      document.getElementById('checkoutModal').classList.add('open')
+    })
+    document.getElementById('closeCheckout').addEventListener('click',()=>{
+      document.getElementById('checkoutModal').classList.remove('open')
+    })
+
+    document.getElementById('payment').addEventListener('change',e=>{
+      const val=e.target.value
+      const box=document.getElementById('qrBox')
+      const img=document.getElementById('qrImg')
+      if(val==='kpay'){
+        box.style.display='block';
+        img.src='https://api.qrserver.com/v1/create-qr-code/?data=KBZPayPayment123&size=200x200'
+      }else if(val==='wave'){
+        box.style.display='block';
+        img.src='https://api.qrserver.com/v1/create-qr-code/?data=WavePayPayment456&size=200x200'
+      }else{
+        box.style.display='none'
+      }
+    })
+
+    document.getElementById('checkoutForm').addEventListener('submit',e=>{
+      e.preventDefault()
+      alert('✅ Order placed!')
+      cart=[];renderCart()
+      document.getElementById('checkoutModal').classList.remove('open')
+    })
+    checkoutForm.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const order = {
+    name: document.getElementById("name").value,
+    address: document.getElementById("address").value,
+    payment: document.getElementById("payment").value,
+    items: cart.map(p => `${p.name} (${p.price} Ks)`),
+    total: total
+  };
+
+  await fetch("https://script.google.com/macros/s/AKfycbz6mJOeRB16VUSSEG1Ytb1c6n2CHzOSNEayGMb-Bi02swppVMOSEAHX3Rzz6qu7u558/exec", {
+    method: "POST",
+    body: JSON.stringify(order),
+    headers: { "Content-Type": "application/json" }
+  });
+
+  alert("✅ Order placed successfully!");
+  cart = [];
+  renderCart();
+  checkoutModal.style.display = "none";
+};
+
+
+    renderProducts()
+    renderCart()
+  </script>
+</body>
+</html>
+    
